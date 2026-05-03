@@ -1,13 +1,29 @@
-/* Dashboard component specific styles */
+/* Smooth widget transition in grid */
 :host {
   display: block;
 }
 
+/* Dragging ghost styling */
+[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+/* Scrollbar hidden on library category scroll */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
 .scrollbar-hide::-webkit-scrollbar {
   display: none;
 }
 
-.scrollbar-hide {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
+/* Smooth col-span transitions */
+.col-span-1, .col-span-2, .col-span-3, .col-span-4 {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Edit mode shimmer on widgets */
+@keyframes editPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.85; }
 }

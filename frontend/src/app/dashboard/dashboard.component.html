@@ -1,95 +1,249 @@
-<div class="space-y-8 animate-in fade-in duration-700 pb-10">
-  <!-- Welcome Section -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 bg-black rounded-[32px] p-6 md:p-8 text-white relative overflow-hidden group">
-      <div class="relative z-10 flex flex-col h-full justify-between">
+<div class="relative pb-32 animate-in fade-in duration-500">
+
+  <!-- ═══════════════════════════════════════════════════════════
+       FLOATING ACTION BAR — Edit / Save / Cancel
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="sticky top-0 z-30 mb-6">
+    <!-- Normal Mode Bar -->
+    <div *ngIf="!editMode" class="flex justify-between items-center bg-white/80 backdrop-blur-md rounded-[20px] px-5 py-3 shadow-sm border border-gray-100">
+      <div>
+        <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Dashboard</p>
+        <p class="text-sm font-bold text-gray-900">Your Workspace</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <!-- Saved toast -->
+        <span *ngIf="saved"
+          class="text-xs font-bold text-green-600 bg-green-50 px-3 py-1.5 rounded-lg flex items-center gap-1.5 animate-in fade-in duration-300">
+          <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd"/>
+          </svg>
+          Layout saved
+        </span>
+        <button (click)="toggleEditMode()"
+          class="flex items-center gap-2 bg-black text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-gray-800 transition-all uppercase tracking-wider">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+              d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
+          </svg>
+          Edit Dashboard
+        </button>
+      </div>
+    </div>
+
+    <!-- Edit Mode Bar -->
+    <div *ngIf="editMode"
+      class="flex flex-wrap justify-between items-center gap-3 bg-black text-white rounded-[20px] px-5 py-3 shadow-xl">
+      <div class="flex items-center gap-3">
+        <div class="w-2 h-2 bg-amber-400 rounded-full animate-pulse"></div>
         <div>
-          <p class="text-gray-400 text-sm font-medium mb-2">Dashboard Overview</p>
-          <h2 class="text-2xl md:text-4xl font-bold mb-8">Hello {{ user?.email?.split('@')[0] }} 👋</h2>
-        </div>
-        
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
-          <div>
-            <div class="flex items-center gap-3 mb-2 text-gray-400">
-              <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
-              </div>
-              <span class="text-xs font-bold uppercase tracking-widest">Total Users</span>
-            </div>
-            <div class="text-3xl font-bold">{{ stats?.totalUsers || 0 | number }}</div>
-            <div class="text-[10px] text-green-400 mt-1" *ngIf="isAdmin">+{{stats?.newUsersLast30Days}} this month</div>
-          </div>
-          <div>
-            <div class="flex items-center gap-3 mb-2 text-gray-400">
-              <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
-              </div>
-              <span class="text-xs font-bold uppercase tracking-widest">Active Sessions</span>
-            </div>
-            <div class="text-3xl font-bold">{{ stats?.activeUsers || 0 | number }}</div>
-            <div class="text-[10px] text-blue-400 mt-1">Live Tracking Enabled</div>
-          </div>
+          <p class="text-[10px] font-bold text-white/50 uppercase tracking-widest">Edit Mode Active</p>
+          <p class="text-sm font-bold">Drag widgets to rearrange</p>
         </div>
       </div>
-      <!-- Abstract Background Graphic -->
-      <div class="absolute -right-20 -top-20 w-80 h-80 bg-blue-600/20 rounded-full blur-[100px] group-hover:bg-blue-500/30 transition-all duration-1000"></div>
-    </div>
-
-    <div class="bg-white rounded-[32px] p-8 shadow-sm border border-gray-100 flex flex-col items-center justify-center gap-6 relative">
-      <p class="text-sm font-bold text-gray-400 uppercase tracking-widest self-start">API System Load</p>
-      <div class="relative w-40 h-40">
-         <!-- Circular Progress -->
-         <svg class="w-full h-full" viewBox="0 0 100 100">
-           <circle cx="50" cy="50" r="45" stroke="#F0F2F5" stroke-width="8" fill="none" />
-           <circle cx="50" cy="50" r="45" stroke="black" stroke-width="8" fill="none" 
-              stroke-dasharray="283" [attr.stroke-dashoffset]="283 - (283 * getApiLoadPercentage() / 100)"
-              stroke-linecap="round" class="transition-all duration-1000 ease-out" />
-         </svg>
-         <div class="absolute inset-0 flex items-center justify-center flex-col">
-           <span class="text-3xl font-bold">{{ getApiLoadPercentage() }}%</span>
-           <span class="text-[9px] font-bold uppercase" [class.text-green-500]="stats?.systemHealth === 'Optimal'" [class.text-blue-500]="stats?.systemHealth === 'Active'">{{ stats?.systemHealth || 'IDLE' }}</span>
-         </div>
-      </div>
-      <div class="text-center">
-        <p class="text-sm font-bold">{{ getTotalApiRequests() | number }}</p>
-        <p class="text-[11px] text-gray-400">Total API calls processed today.</p>
+      <div class="flex items-center gap-2">
+        <button (click)="showLibrary = true"
+          class="flex items-center gap-2 bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all uppercase tracking-wider">
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/>
+          </svg>
+          Add Widget
+        </button>
+        <button (click)="resetToDefault()"
+          class="text-xs font-bold text-white/60 hover:text-white px-3 py-2.5 rounded-xl hover:bg-white/10 transition-all">
+          Reset
+        </button>
+        <button (click)="cancelEdit()"
+          class="bg-white/10 hover:bg-white/20 text-white text-xs font-bold px-4 py-2.5 rounded-xl transition-all uppercase tracking-wider">
+          Cancel
+        </button>
+        <button (click)="saveLayout()" [disabled]="saving"
+          class="bg-white text-black text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-gray-100 transition-all uppercase tracking-wider disabled:opacity-50">
+          {{ saving ? 'Saving...' : 'Save' }}
+        </button>
       </div>
     </div>
   </div>
 
-  <!-- Bottom Tables Section -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
-    <div class="lg:col-span-2 bg-white rounded-[32px] p-6 md:p-8 shadow-sm border border-gray-100 overflow-hidden">
-      <div class="flex justify-between items-center mb-6">
-        <h3 class="text-lg font-bold">{{ isAdmin ? 'Recent User Activity' : 'Your System Info' }}</h3>
-      </div>
+  <!-- ═══════════════════════════════════════════════════════════
+       WIDGET GRID
+  ═══════════════════════════════════════════════════════════════ -->
+  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 auto-rows-min"
+    (dragover)="onDragOver($event)">
 
-      <app-data-table
-        [columns]="activityColumns"
-        [rows]="displayActivity"
-        [cellRenderers]="activityRenderers"
-        [showSearch]="false"
-        [showPagination]="false"
-        emptyMessage="No recent activity found."
-      ></app-data-table>
-    </div>
+    <ng-container *ngFor="let placement of visibleWidgets; let i = index; trackBy: trackByWidgetId">
 
-    <div class="bg-white rounded-[32px] p-6 md:p-8 shadow-sm border border-gray-100">
-      <h3 class="text-lg font-bold mb-6">Role Distribution</h3>
-      <div class="space-y-6">
-        <div *ngFor="let role of roles" class="flex items-center justify-between group">
-          <div class="flex items-center gap-4">
-            <div [class]="'w-10 h-10 rounded-xl flex items-center justify-center transition-transform ' + role.color">
-               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" [attr.stroke]="role.iconColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="role.icon" /></svg>
+      <!-- Grid cell wrapper — col-span driven by widget size -->
+      <div
+        [class]="getColSpan(placement) + ' transition-all duration-300 ' +
+                 (editMode ? 'cursor-grab' : '') +
+                 (dragOverIndex === i && draggingIndex !== i ? ' ring-2 ring-blue-400 ring-offset-2 rounded-[28px]' : '')"
+        [attr.draggable]="editMode"
+        (dragstart)="onDragStart($event, i)"
+        (dragenter)="onDragEnter($event, i)"
+        (dragover)="onDragOver($event)"
+        (drop)="onDrop($event, i)"
+        (dragend)="onDragEnd()">
+
+        <app-widget-shell
+          [title]="getWidgetMeta(placement.widgetId)?.title || ''"
+          [editMode]="editMode"
+          [currentSize]="placement.size"
+          [dragging]="draggingIndex === i"
+          [dragOver]="dragOverIndex === i && draggingIndex !== i"
+          (remove)="removeWidget(placement.widgetId)"
+          (sizeChange)="changeSize(placement.widgetId, $event)">
+
+          <!-- ─── Welcome widget ─── -->
+          <ng-container *ngIf="placement.widgetId === 'welcome'">
+            <app-widget-welcome></app-widget-welcome>
+          </ng-container>
+
+          <!-- ─── User Stats widget ─── -->
+          <ng-container *ngIf="placement.widgetId === 'user-stats'">
+            <div class="p-6 h-full">
+              <p class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-5">User Statistics</p>
+              <div class="grid grid-cols-2 gap-5">
+                <div>
+                  <p class="text-2xl font-bold">{{ stats?.totalUsers || 0 | number }}</p>
+                  <p class="text-[10px] text-gray-400 uppercase tracking-widest font-bold mt-1">Total Users</p>
+                  <p class="text-[10px] text-green-500 mt-0.5" *ngIf="isAdmin">+{{ stats?.newUsersLast30Days || 0 }} this month</p>
+                </div>
+                <div>
+                  <p class="text-2xl font-bold">{{ stats?.activeUsers || 0 | number }}</p>
+                  <p class="text-[10px] text-gray-400 uppercase tracking-widest font-bold mt-1">Active Now</p>
+                  <p class="text-[10px] text-blue-400 mt-0.5">Live tracking</p>
+                </div>
+                <div>
+                  <p class="text-2xl font-bold">{{ stats?.newUsersLast7Days || 0 | number }}</p>
+                  <p class="text-[10px] text-gray-400 uppercase tracking-widest font-bold mt-1">New (7 days)</p>
+                </div>
+                <div>
+                  <p class="text-2xl font-bold text-green-600">{{ stats?.systemHealth || 'N/A' }}</p>
+                  <p class="text-[10px] text-gray-400 uppercase tracking-widest font-bold mt-1">Health</p>
+                </div>
+              </div>
             </div>
-            <div>
-              <p class="text-sm font-bold">{{ role.name }}</p>
-              <p class="text-[11px] text-gray-400">{{ role.desc }}</p>
+          </ng-container>
+
+          <!-- ─── API Load widget ─── -->
+          <ng-container *ngIf="placement.widgetId === 'api-load'">
+            <div class="p-6 flex flex-col items-center justify-center gap-4 h-full">
+              <p class="text-xs font-bold uppercase tracking-widest text-gray-400 self-start">API Load</p>
+              <div class="relative w-28 h-28">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="45" stroke="#F0F2F5" stroke-width="8" fill="none"/>
+                  <circle cx="50" cy="50" r="45" stroke="black" stroke-width="8" fill="none"
+                    stroke-dasharray="283" [attr.stroke-dashoffset]="283 - (283 * getApiLoadPercentage() / 100)"
+                    stroke-linecap="round" class="transition-all duration-1000 ease-out"/>
+                </svg>
+                <div class="absolute inset-0 flex items-center justify-center flex-col">
+                  <span class="text-xl font-bold">{{ getApiLoadPercentage() }}%</span>
+                  <span class="text-[8px] font-bold uppercase text-gray-400">Load</span>
+                </div>
+              </div>
+              <div class="text-center">
+                <p class="text-sm font-bold">{{ getTotalApiRequests() | number }}</p>
+                <p class="text-[10px] text-gray-400">API calls today</p>
+              </div>
             </div>
-          </div>
-          <div class="text-sm font-bold" [class]="role.textColor">{{ role.count | number }}</div>
-        </div>
+          </ng-container>
+
+          <!-- ─── Recent Activity widget ─── -->
+          <ng-container *ngIf="placement.widgetId === 'recent-activity'">
+            <div class="p-6 h-full">
+              <p class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">
+                {{ isAdmin ? 'Recent User Activity' : 'Your Activity' }}
+              </p>
+              <app-data-table
+                [columns]="activityColumns"
+                [rows]="displayActivity"
+                [cellRenderers]="activityRenderers"
+                [showSearch]="false"
+                [showPagination]="false"
+                emptyMessage="No recent activity found."
+              ></app-data-table>
+            </div>
+          </ng-container>
+
+          <!-- ─── Role Distribution widget ─── -->
+          <ng-container *ngIf="placement.widgetId === 'role-distribution'">
+            <div class="p-6 h-full">
+              <p class="text-xs font-bold uppercase tracking-widest text-gray-400 mb-4">Role Distribution</p>
+              <div class="space-y-4">
+                <div *ngFor="let role of defaultRoles" class="flex items-center justify-between">
+                  <div class="flex items-center gap-3">
+                    <div [class]="'w-8 h-8 rounded-xl flex items-center justify-center ' + role.color">
+                      <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" [attr.stroke]="role.iconColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="role.icon"/>
+                      </svg>
+                    </div>
+                    <div>
+                      <p class="text-xs font-bold">{{ role.name }}</p>
+                      <p class="text-[9px] text-gray-400">{{ role.desc }}</p>
+                    </div>
+                  </div>
+                  <span [class]="'text-sm font-bold ' + role.textColor">{{ role.count | number }}</span>
+                </div>
+              </div>
+            </div>
+          </ng-container>
+
+          <!-- ─── Quick Actions widget ─── -->
+          <ng-container *ngIf="placement.widgetId === 'quick-actions'">
+            <app-widget-quick-actions></app-widget-quick-actions>
+          </ng-container>
+
+          <!-- ─── Notifications widget ─── -->
+          <ng-container *ngIf="placement.widgetId === 'notifications'">
+            <app-widget-notifications></app-widget-notifications>
+          </ng-container>
+
+          <!-- ─── System Health widget ─── -->
+          <ng-container *ngIf="placement.widgetId === 'system-health'">
+            <app-widget-system-health></app-widget-system-health>
+          </ng-container>
+
+          <!-- ─── Unknown widget fallback ─── -->
+          <ng-container *ngIf="!['welcome','user-stats','api-load','recent-activity','role-distribution','quick-actions','notifications','system-health'].includes(placement.widgetId)">
+            <div class="p-6 flex items-center justify-center h-full min-h-[120px]">
+              <p class="text-xs text-gray-400 font-bold">{{ getWidgetMeta(placement.widgetId)?.title || placement.widgetId }}</p>
+            </div>
+          </ng-container>
+
+        </app-widget-shell>
       </div>
+    </ng-container>
+
+    <!-- Drop zone placeholder when no widgets visible -->
+    <div *ngIf="visibleWidgets.length === 0"
+      class="col-span-4 flex flex-col items-center justify-center py-24 bg-white rounded-[32px] border-2 border-dashed border-gray-200 gap-4">
+      <svg class="w-12 h-12 text-gray-300" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1V5zM14 5a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1V5zM4 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1H5a1 1 0 01-1-1v-4zM14 15a1 1 0 011-1h4a1 1 0 011 1v4a1 1 0 01-1 1h-4a1 1 0 01-1-1v-4z"/>
+      </svg>
+      <p class="text-gray-400 font-bold text-sm">No widgets on your dashboard</p>
+      <button *ngIf="!editMode" (click)="toggleEditMode()"
+        class="bg-black text-white text-xs font-bold px-5 py-2.5 rounded-xl hover:bg-gray-800 transition-all">
+        + Add Widgets
+      </button>
     </div>
   </div>
+
+  <!-- Edit mode grid hint -->
+  <div *ngIf="editMode" class="mt-4 text-center">
+    <p class="text-[10px] text-gray-400 font-bold uppercase tracking-widest">
+      Drag widgets to reorder · Click ✕ to remove · Click resize icon to change size
+    </p>
+  </div>
+
 </div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     WIDGET LIBRARY PANEL
+═══════════════════════════════════════════════════════════════ -->
+<app-widget-library
+  *ngIf="showLibrary"
+  [availableWidgets]="availableWidgets"
+  [activeWidgetIds]="activeWidgetIds"
+  (addWidget)="addWidget($event)"
+  (close)="showLibrary = false">
+</app-widget-library>

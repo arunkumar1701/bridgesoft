@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { BehaviorSubject, Observable, tap, of } from 'rxjs';
+import { BehaviorSubject, Observable, tap, map } from 'rxjs';
 import { environment } from '../../environments/environment';
 import { UserDTO } from './auth.service';
 
@@ -50,15 +50,17 @@ export class AuthProviderService {
   /** JWT provider — email + password */
   authenticate(credentials: { email: string; password: string }): Observable<AuthSession> {
     return this.http.post<{ token: string; user: UserDTO }>(`${this.baseUrl}/auth/login`, credentials).pipe(
-      tap(res => this.persistSession(res.token, res.user, 'jwt'))
-    ) as Observable<AuthSession>;
+      tap(res => this.persistSession(res.token, res.user, 'jwt')),
+      map(res => ({ token: res.token, user: res.user, provider: 'jwt' as const }))
+    );
   }
 
   /** OAuth provider — maps social login result into the internal session model */
   authenticateWithOAuth(email: string): Observable<AuthSession> {
     return this.http.post<{ token: string; user: UserDTO }>(`${this.baseUrl}/auth/social-login`, { email }).pipe(
-      tap(res => this.persistSession(res.token, res.user, 'oauth'))
-    ) as Observable<AuthSession>;
+      tap(res => this.persistSession(res.token, res.user, 'oauth')),
+      map(res => ({ token: res.token, user: res.user, provider: 'oauth' as const }))
+    );
   }
 
   /** Dev-mode bypass — only works when backend has AUTH_BYPASS=true (non-prod) */
@@ -69,14 +71,16 @@ export class AuthProviderService {
       { email },
       { headers: { 'X-Dev-Bypass-Key': devKey } }
     ).pipe(
-      tap(res => this.persistSession(res.token, res.user, 'bypass'))
-    ) as Observable<AuthSession>;
+      tap(res => this.persistSession(res.token, res.user, 'bypass')),
+      map(res => ({ token: res.token, user: res.user, provider: 'bypass' as const }))
+    );
   }
 
   register(userData: any): Observable<AuthSession> {
     return this.http.post<{ token: string; user: UserDTO }>(`${this.baseUrl}/auth/register`, userData).pipe(
-      tap(res => this.persistSession(res.token, res.user, 'jwt'))
-    ) as Observable<AuthSession>;
+      tap(res => this.persistSession(res.token, res.user, 'jwt')),
+      map(res => ({ token: res.token, user: res.user, provider: 'jwt' as const }))
+    );
   }
 
   /** Universal: get the current authenticated user regardless of provider */
