@@ -1,0 +1,55 @@
+<div class="min-h-screen bg-[#0C0C0C] text-white flex flex-col font-sans overflow-hidden">
+  <!-- Navbar -->
+  <nav class="flex justify-between items-center px-12 py-8 border-b border-white/5 relative z-10">
+    <div class="flex items-center gap-2">
+      <div class="w-8 h-8 bg-white rounded-full flex items-center justify-center">
+        <div class="w-5 h-5 bg-black rounded-full transform -translate-x-1"></div>
+      </div>
+      <span class="text-xl font-bold tracking-tight">Vision</span>
+    </div>
+    <div class="hidden md:flex items-center gap-8 text-sm font-medium text-gray-400">
+      <a href="#" class="hover:text-white transition-colors">Solutions</a>
+      <a href="#" class="hover:text-white transition-colors">Pricing</a>
+      <a href="#" class="hover:text-white transition-colors">About</a>
+    </div>
+    <div class="flex gap-4">
+      <a routerLink="/login" class="px-6 py-2.5 rounded-xl text-sm font-bold hover:bg-white/5 transition-all outline outline-1 outline-white/10">Sign in</a>
+      <a routerLink="/signup" class="px-6 py-2.5 rounded-xl text-sm font-bold bg-white text-black hover:bg-gray-200 transition-all">Get Started</a>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <main class="flex-grow flex flex-col items-center justify-center text-center px-6 relative">
+    <!-- Background Flare -->
+    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-blue-600/10 rounded-full blur-[120px]"></div>
+    
+    <div class="relative z-10 max-w-4xl">
+      <h1 class="text-6xl md:text-8xl font-bold tracking-tighter mb-8 leading-[0.9]">
+        Unified Marketing <br> Analytics Platform.
+      </h1>
+      <p class="text-lg md:text-xl text-gray-400 mb-12 max-w-2xl mx-auto">
+        Vision provides the most advanced data visualization and user management tools for modern SaaS architectures. Scale faster with deep insights.
+      </p>
+      <div class="flex flex-col sm:flex-row gap-4 justify-center">
+        <a routerLink="/signup" class="px-8 py-4 rounded-2xl text-lg font-bold bg-white text-black hover:bg-gray-200 transition-all transform active:scale-95 shadow-2xl shadow-white/10">Start Free Trial</a>
+        <button class="px-8 py-4 rounded-2xl text-lg font-bold border border-white/10 hover:bg-white/5 transition-all text-gray-300">View Demo</button>
+      </div>
+    </div>
+
+    <!-- Floatting Stat Cards (Visual Polish) -->
+    <div class="mt-20 grid grid-cols-1 md:grid-cols-3 gap-6 w-full max-w-5xl">
+      <div class="bg-[#151515] p-6 rounded-2xl border border-white/5 text-left transform hover:-translate-y-2 transition-all">
+        <div class="text-[10px] text-gray-500 uppercase font-bold mb-1">Total Users</div>
+        <div class="text-2xl font-bold">1.2M+</div>
+      </div>
+      <div class="bg-[#151515] p-6 rounded-2xl border border-white/5 text-left transform hover:-translate-y-2 transition-all">
+        <div class="text-[10px] text-gray-500 uppercase font-bold mb-1">Live Updates</div>
+        <div class="text-2xl font-bold">99.9%</div>
+      </div>
+      <div class="bg-[#151515] p-6 rounded-2xl border border-white/5 text-left transform hover:-translate-y-2 transition-all">
+        <div class="text-[10px] text-gray-500 uppercase font-bold mb-1">Data Processed</div>
+        <div class="text-2xl font-bold">50PB+</div>
+      </div>
+    </div>
+  </main>
+</div>

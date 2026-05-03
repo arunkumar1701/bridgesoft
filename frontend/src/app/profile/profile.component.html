@@ -1,0 +1,60 @@
+<div class="max-w-3xl mx-auto space-y-6 animate-in fade-in duration-500">
+  <div class="bg-white rounded-[32px] overflow-hidden shadow-sm border border-gray-100 relative">
+    <div class="h-32 bg-gradient-to-r from-blue-500 to-purple-600"></div>
+    <div class="px-8 pb-8">
+      <div class="relative flex justify-between items-end -mt-12 mb-6">
+        <div class="w-24 h-24 rounded-2xl border-4 border-white shadow-lg bg-gray-200 flex items-center justify-center text-4xl font-bold text-gray-700">
+          {{ (user?.email?.[0] ?? '?').toUpperCase() }}
+        </div>
+        <button (click)="editProfile()" class="px-6 py-2.5 bg-black text-white rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-gray-800 transition-all shadow-lg shadow-black/20">
+          Edit Profile
+        </button>
+      </div>
+      
+      <h2 class="text-3xl font-bold mb-1">{{ user?.email }}</h2>
+      <p class="text-sm text-gray-500 font-mono mb-6">ID: {{ user?.id }}</p>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="space-y-4">
+          <div>
+            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Account Status</label>
+            <div class="flex items-center gap-2 mt-1">
+              <span class="w-2 h-2 rounded-full" [ngClass]="user?.active ? 'bg-green-500' : 'bg-red-500'"></span>
+              <span class="text-sm font-semibold">{{ user?.active ? 'Active & Verified' : 'Inactive' }}</span>
+            </div>
+          </div>
+          <div>
+            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Assigned Role</label>
+            <div class="mt-1 flex">
+              <span class="px-3 py-1 rounded-lg text-xs font-bold"
+                    [ngClass]="user?.role === 'ADMIN' ? 'bg-black text-white' : 'bg-blue-50 text-blue-600'">
+                {{ user?.role }}
+              </span>
+            </div>
+          </div>
+        </div>
+        
+        <div class="space-y-4">
+          <div>
+            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Date Joined</label>
+            <div class="text-sm font-semibold mt-1">{{ user?.createdAt | date:'medium' }}</div>
+          </div>
+          <div>
+            <label class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">Last Login Time</label>
+            <div class="text-sm font-semibold mt-1 text-gray-600">{{ user?.lastLogin | date:'medium' }}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  
+  <div class="bg-red-50 rounded-[32px] p-8 border border-red-100 flex justify-between items-center">
+    <div>
+       <h3 class="font-bold text-red-600 text-lg mb-1">Danger Zone</h3>
+       <p class="text-xs text-red-400">Permanently delete your account and all associated data.</p>
+    </div>
+    <button (click)="deleteAccount()" class="px-6 py-2.5 bg-red-100 text-red-600 rounded-xl text-xs font-bold uppercase tracking-widest hover:bg-red-200 transition-all">
+      Delete Account
+    </button>
+  </div>
+</div>

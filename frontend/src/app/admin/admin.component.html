@@ -1,0 +1,83 @@
+<div class="space-y-6 animate-in fade-in duration-500">
+
+  <!-- Page Header -->
+  <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center bg-white p-6 rounded-[32px] shadow-sm border border-gray-100 gap-4">
+    <div>
+      <h2 class="text-2xl font-bold text-gray-900">Admin Management</h2>
+      <p class="text-sm text-gray-500 mt-1">View and manage all system users and their permissions.</p>
+    </div>
+    <button (click)="openCreateModal()"
+      class="w-full sm:w-auto bg-black text-white text-xs font-bold px-6 py-3 rounded-xl hover:bg-gray-800 transition-all uppercase tracking-widest">
+      + Add New User
+    </button>
+  </div>
+
+  <!-- Reusable Data Table -->
+  <app-data-table
+    title="All Users"
+    [columns]="columns"
+    [rows]="users"
+    [cellRenderers]="cellRenderers"
+    [actions]="actions"
+    [isLoading]="isLoading"
+    [currentPage]="currentPage"
+    [totalPages]="totalPages"
+    [totalElements]="totalElements"
+    [showSearch]="true"
+    searchPlaceholder="Search by email or role..."
+    [(searchQuery)]="searchQuery"
+    (searchChange)="onSearchChange($event)"
+    (pageChange)="onPageChange($event)"
+    emptyMessage="No users found. Try a different search."
+  ></app-data-table>
+
+</div>
+
+<!-- Create/Edit Modal -->
+<div *ngIf="showModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div class="bg-white rounded-[32px] w-full max-w-lg overflow-hidden shadow-2xl animate-in zoom-in-95 duration-200">
+    <div class="p-8 border-b border-gray-50 flex justify-between items-center bg-gray-50/50">
+      <h3 class="text-xl font-bold">{{ editingUser ? 'Edit User' : 'Add New User' }}</h3>
+      <button (click)="showModal = false" class="text-gray-400 hover:text-black transition-colors">
+        <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+    <div class="p-8 space-y-6">
+      <div class="space-y-2">
+        <label class="text-xs font-bold text-gray-400 uppercase tracking-widest">Email Address</label>
+        <input type="email" [(ngModel)]="modalUser.email"
+          class="w-full bg-gray-50 border-none rounded-xl py-3 px-4 focus:ring-2 focus:ring-black/5 text-sm"
+          placeholder="user@example.com">
+      </div>
+      <div class="grid grid-cols-2 gap-6">
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-gray-400 uppercase tracking-widest">Assigned Role</label>
+          <select [(ngModel)]="modalUser.role"
+            class="w-full bg-gray-50 border-none rounded-xl py-3 px-4 focus:ring-2 focus:ring-black/5 cursor-pointer text-sm">
+            <option value="USER">Standard User</option>
+            <option value="MODERATOR">Moderator</option>
+            <option value="ADMIN">Administrator</option>
+          </select>
+        </div>
+        <div class="space-y-2">
+          <label class="text-xs font-bold text-gray-400 uppercase tracking-widest">Phone Number</label>
+          <input type="text" [(ngModel)]="modalUser.phoneNumber"
+            class="w-full bg-gray-50 border-none rounded-xl py-3 px-4 focus:ring-2 focus:ring-black/5 text-sm"
+            placeholder="+91 99999 99999">
+        </div>
+      </div>
+    </div>
+    <div class="p-8 bg-gray-50/50 flex gap-4">
+      <button (click)="showModal = false"
+        class="flex-grow bg-white border border-gray-200 text-xs font-bold py-4 rounded-xl hover:bg-gray-100 transition-all uppercase tracking-widest">
+        Cancel
+      </button>
+      <button (click)="saveUser()"
+        class="flex-grow bg-black text-white text-xs font-bold py-4 rounded-xl hover:bg-gray-800 transition-all uppercase tracking-widest">
+        Save Changes
+      </button>
+    </div>
+  </div>
+</div>

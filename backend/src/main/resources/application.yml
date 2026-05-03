@@ -1,0 +1,59 @@
+server:
+  port: ${PORT:8080}
+
+spring:
+  profiles:
+    active: ${SPRING_PROFILE:default}
+
+  datasource:
+    # DB-agnostic: override any of these via environment variables.
+    # PostgreSQL (default local):
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/bridge_soft_db}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:Hemu@2005}
+    driver-class-name: ${DB_DRIVER:org.postgresql.Driver}
+
+    # To switch to MySQL, set:
+    #   DB_URL=jdbc:mysql://host:3306/dbname?useSSL=false&allowPublicKeyRetrieval=true
+    #   DB_USERNAME=root
+    #   DB_PASSWORD=yourpassword
+    #   DB_DRIVER=com.mysql.cj.jdbc.Driver
+
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+      connection-timeout: 20000
+      idle-timeout: 300000
+      max-lifetime: 1200000
+      pool-name: BridgeSoftHikariPool
+
+  jpa:
+    hibernate:
+      # 'update' is fine for dev. Use 'validate' or Flyway/Liquibase in production.
+      ddl-auto: update
+    show-sql: false
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: false
+        jdbc:
+          batch_size: 50
+        order_inserts: true
+        order_updates: true
+        generate_statistics: false
+        # Dialect auto-detected by Hibernate 6+ — set manually if needed:
+        # dialect: org.hibernate.dialect.MySQLDialect
+
+jwt:
+  # HS512 requires at least a 512-bit (64-byte) key.
+  secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970337336763979244226452948404D635166546A576E5A7134743777217A25432A}
+  expiration: ${JWT_EXPIRATION:86400000}
+
+# ─── Auth Bypass (dev/test ONLY) ───────────────────────────────────────────
+# Set AUTH_BYPASS=true only in local / CI environments.
+# This flag is explicitly blocked in prod-profile by SecurityConfig.
+auth:
+  bypass:
+    enabled: ${AUTH_BYPASS:false}
+
+# Optional: set DEV_BYPASS_KEY env var to require a secret even in bypass mode.

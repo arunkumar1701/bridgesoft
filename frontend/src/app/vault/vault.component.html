@@ -1,0 +1,43 @@
+<div class="space-y-6 animate-in fade-in duration-500 pb-24">
+  
+  <!-- Vault Header -->
+  <div class="flex justify-between items-center p-8 rounded-[32px] shadow-lg border relative overflow-hidden"
+       [ngClass]="vaultData?.level === 'TOP_SECRET' ? 'bg-black border-red-500/30' : 'bg-white border-gray-200'">
+    <div class="relative z-10" [ngClass]="vaultData?.level === 'TOP_SECRET' ? 'text-white' : 'text-black'">
+      <h2 class="text-3xl font-bold flex items-center gap-3">
+        <svg class="w-8 h-8" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+        </svg>
+        Data Vault
+      </h2>
+      <p class="text-sm mt-2 opacity-80 max-w-lg">{{ vaultData?.message }}</p>
+    </div>
+    
+    <!-- Access Level Badge -->
+    <div class="relative z-10 px-6 py-2 rounded-full font-bold tracking-widest text-xs uppercase"
+         [ngClass]="vaultData?.level === 'TOP_SECRET' ? 'bg-red-500 text-white animate-pulse shadow-[0_0_15px_rgba(239,68,68,0.5)]' : 'bg-blue-100 text-blue-600'">
+      CLEARANCE: {{ vaultData?.level || 'UNKNOWN' }}
+    </div>
+    
+    <!-- Background Effects -->
+    <div *ngIf="vaultData?.level === 'TOP_SECRET'" class="absolute -right-20 -top-20 w-80 h-80 bg-red-600/10 rounded-full blur-[100px]"></div>
+  </div>
+
+  <!-- Data Grid -->
+  <div *ngIf="vaultData?.data" class="bg-white rounded-[32px] p-2 shadow-sm border border-gray-100 mt-6" [ngClass]="vaultData?.level === 'TOP_SECRET' ? 'bg-[#151515] border-white/5' : 'bg-white'">
+    <app-data-table
+      [columns]="columns"
+      [rows]="vaultData.data"
+      [actions]="actions"
+      [cellRenderers]="cellRenderers"
+      [showSearch]="true"
+      [showPagination]="false"
+      emptyMessage="No vault records found."
+    ></app-data-table>
+  </div>
+  
+  <!-- Loading State -->
+  <div *ngIf="isLoading" class="flex justify-center py-20">
+    <div class="w-8 h-8 border-4 border-gray-200 border-t-black rounded-full animate-spin"></div>
+  </div>
+</div>

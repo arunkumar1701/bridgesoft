@@ -1,0 +1,95 @@
+<div class="space-y-8 animate-in fade-in duration-700 pb-10">
+  <!-- Welcome Section -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 bg-black rounded-[32px] p-6 md:p-8 text-white relative overflow-hidden group">
+      <div class="relative z-10 flex flex-col h-full justify-between">
+        <div>
+          <p class="text-gray-400 text-sm font-medium mb-2">Dashboard Overview</p>
+          <h2 class="text-2xl md:text-4xl font-bold mb-8">Hello {{ user?.email?.split('@')[0] }} 👋</h2>
+        </div>
+        
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-8">
+          <div>
+            <div class="flex items-center gap-3 mb-2 text-gray-400">
+              <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" /></svg>
+              </div>
+              <span class="text-xs font-bold uppercase tracking-widest">Total Users</span>
+            </div>
+            <div class="text-3xl font-bold">{{ stats?.totalUsers || 0 | number }}</div>
+            <div class="text-[10px] text-green-400 mt-1" *ngIf="isAdmin">+{{stats?.newUsersLast30Days}} this month</div>
+          </div>
+          <div>
+            <div class="flex items-center gap-3 mb-2 text-gray-400">
+              <div class="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center">
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+              </div>
+              <span class="text-xs font-bold uppercase tracking-widest">Active Sessions</span>
+            </div>
+            <div class="text-3xl font-bold">{{ stats?.activeUsers || 0 | number }}</div>
+            <div class="text-[10px] text-blue-400 mt-1">Live Tracking Enabled</div>
+          </div>
+        </div>
+      </div>
+      <!-- Abstract Background Graphic -->
+      <div class="absolute -right-20 -top-20 w-80 h-80 bg-blue-600/20 rounded-full blur-[100px] group-hover:bg-blue-500/30 transition-all duration-1000"></div>
+    </div>
+
+    <div class="bg-white rounded-[32px] p-8 shadow-sm border border-gray-100 flex flex-col items-center justify-center gap-6 relative">
+      <p class="text-sm font-bold text-gray-400 uppercase tracking-widest self-start">API System Load</p>
+      <div class="relative w-40 h-40">
+         <!-- Circular Progress -->
+         <svg class="w-full h-full" viewBox="0 0 100 100">
+           <circle cx="50" cy="50" r="45" stroke="#F0F2F5" stroke-width="8" fill="none" />
+           <circle cx="50" cy="50" r="45" stroke="black" stroke-width="8" fill="none" 
+              stroke-dasharray="283" [attr.stroke-dashoffset]="283 - (283 * getApiLoadPercentage() / 100)"
+              stroke-linecap="round" class="transition-all duration-1000 ease-out" />
+         </svg>
+         <div class="absolute inset-0 flex items-center justify-center flex-col">
+           <span class="text-3xl font-bold">{{ getApiLoadPercentage() }}%</span>
+           <span class="text-[9px] font-bold uppercase" [class.text-green-500]="stats?.systemHealth === 'Optimal'" [class.text-blue-500]="stats?.systemHealth === 'Active'">{{ stats?.systemHealth || 'IDLE' }}</span>
+         </div>
+      </div>
+      <div class="text-center">
+        <p class="text-sm font-bold">{{ getTotalApiRequests() | number }}</p>
+        <p class="text-[11px] text-gray-400">Total API calls processed today.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Bottom Tables Section -->
+  <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+    <div class="lg:col-span-2 bg-white rounded-[32px] p-6 md:p-8 shadow-sm border border-gray-100 overflow-hidden">
+      <div class="flex justify-between items-center mb-6">
+        <h3 class="text-lg font-bold">{{ isAdmin ? 'Recent User Activity' : 'Your System Info' }}</h3>
+      </div>
+
+      <app-data-table
+        [columns]="activityColumns"
+        [rows]="displayActivity"
+        [cellRenderers]="activityRenderers"
+        [showSearch]="false"
+        [showPagination]="false"
+        emptyMessage="No recent activity found."
+      ></app-data-table>
+    </div>
+
+    <div class="bg-white rounded-[32px] p-6 md:p-8 shadow-sm border border-gray-100">
+      <h3 class="text-lg font-bold mb-6">Role Distribution</h3>
+      <div class="space-y-6">
+        <div *ngFor="let role of roles" class="flex items-center justify-between group">
+          <div class="flex items-center gap-4">
+            <div [class]="'w-10 h-10 rounded-xl flex items-center justify-center transition-transform ' + role.color">
+               <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" [attr.stroke]="role.iconColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="role.icon" /></svg>
+            </div>
+            <div>
+              <p class="text-sm font-bold">{{ role.name }}</p>
+              <p class="text-[11px] text-gray-400">{{ role.desc }}</p>
+            </div>
+          </div>
+          <div class="text-sm font-bold" [class]="role.textColor">{{ role.count | number }}</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

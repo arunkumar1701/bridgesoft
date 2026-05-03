@@ -1,0 +1,116 @@
+<div class="bg-white rounded-[32px] shadow-sm border border-gray-100 overflow-hidden">
+
+  <!-- Table Header: Title + Search -->
+  <div class="p-6 border-b border-gray-50 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+    <h3 *ngIf="title" class="text-lg font-bold text-gray-900">{{ title }}</h3>
+
+    <div *ngIf="showSearch" class="relative w-full md:w-72">
+      <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-gray-400">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+        </svg>
+      </span>
+      <input
+        type="text"
+        [(ngModel)]="searchQuery"
+        (input)="onSearch()"
+        [placeholder]="searchPlaceholder"
+        class="w-full bg-gray-50 border-none rounded-xl py-2 pl-10 pr-4 text-xs focus:ring-2 focus:ring-black/10 transition-all"
+      >
+    </div>
+  </div>
+
+  <!-- Loading Spinner -->
+  <div *ngIf="isLoading" class="flex justify-center items-center p-16">
+    <div class="w-8 h-8 border-4 border-gray-100 border-t-black rounded-full animate-spin"></div>
+  </div>
+
+  <!-- Table -->
+  <div *ngIf="!isLoading" class="overflow-x-auto scrollbar-hide">
+    <table class="w-full text-left text-sm">
+      <thead>
+        <tr class="text-gray-400 border-b border-gray-50 bg-gray-50/30">
+          <th
+            *ngFor="let col of columns"
+            class="px-6 py-4 font-bold uppercase tracking-widest text-[10px] whitespace-nowrap"
+            [class.text-right]="col.align === 'right'"
+            [class.text-center]="col.align === 'center'"
+          >
+            {{ col.label }}
+          </th>
+          <th *ngIf="actions.length > 0" class="px-6 py-4 font-bold uppercase tracking-widest text-[10px] text-right">
+            Actions
+          </th>
+        </tr>
+      </thead>
+
+      <tbody class="divide-y divide-gray-50">
+        <!-- Empty state -->
+        <tr *ngIf="rows.length === 0">
+          <td [attr.colspan]="columns.length + (actions.length > 0 ? 1 : 0)" class="py-16 text-center text-gray-400 text-xs font-bold uppercase tracking-widest">
+            {{ emptyMessage }}
+          </td>
+        </tr>
+
+        <!-- Data rows -->
+        <tr *ngFor="let row of rows" class="hover:bg-gray-50/60 group transition-colors">
+          <td
+            *ngFor="let col of columns"
+            class="px-6 py-4"
+            [class.text-right]="col.align === 'right'"
+            [class.text-center]="col.align === 'center'"
+          >
+            <!-- Custom renderer (outputs HTML via [innerHTML]) -->
+            <span *ngIf="hasRenderer(col.key)" [innerHTML]="renderCell(col.key, row)"></span>
+            <!-- Plain value -->
+            <span *ngIf="!hasRenderer(col.key)" class="text-sm text-gray-700">
+              {{ getCellValue(row, col.key) ?? '—' }}
+            </span>
+          </td>
+
+          <!-- Row Actions -->
+          <td *ngIf="actions.length > 0" class="px-6 py-4 text-right">
+            <div class="flex justify-end gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <button
+                *ngFor="let act of actions"
+                (click)="act.action(row)"
+                [class]="act.classes"
+                [title]="act.label"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="act.icon" />
+                </svg>
+              </button>
+            </div>
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Pagination -->
+  <div *ngIf="showPagination && !isLoading && rows.length > 0"
+       class="p-6 border-t border-gray-50 flex items-center justify-between bg-gray-50/20">
+    <div class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+      Showing {{ rows.length }} of {{ totalElements | number }} records
+    </div>
+    <div class="flex items-center gap-2">
+      <button (click)="onPrev()" [disabled]="currentPage === 0"
+        class="p-2 rounded-lg border border-gray-200 hover:bg-white disabled:opacity-30 transition-all">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7" />
+        </svg>
+      </button>
+      <span class="text-xs font-bold px-3 text-gray-700">
+        Page {{ currentPage + 1 }} / {{ totalPages }}
+      </span>
+      <button (click)="onNext()" [disabled]="currentPage + 1 >= totalPages"
+        class="p-2 rounded-lg border border-gray-200 hover:bg-white disabled:opacity-30 transition-all">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+</div>
