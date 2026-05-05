@@ -63,11 +63,14 @@ export class AdminComponent implements OnInit {
       </div>`,
     role: (v: string) => `<span class="${this.getRoleBadgeClass(v)}">${v}</span>`,
     createdAt: (v: string) => v ? `<span class="text-xs text-gray-500">${new Date(v).toLocaleDateString('en-IN', { day:'2-digit', month:'short', year:'numeric', timeZone:'Asia/Kolkata' })} IST</span>` : '—',
-    isActive: (v: boolean) => `
+    isActive: (v: any) => {
+      const active = v === true || v === 'true';
+      return `
       <span class="flex items-center gap-2">
-        <span class="w-2 h-2 rounded-full ${v ? 'bg-green-500' : 'bg-red-500'}"></span>
-        <span class="text-[10px] font-bold uppercase tracking-widest ${v ? 'text-green-600' : 'text-red-500'}">${v ? 'Active' : 'Locked'}</span>
-      </span>`,
+        <span class="w-2 h-2 rounded-full ${active ? 'bg-green-500 animate-pulse' : 'bg-red-400'}"></span>
+        <span class="text-[10px] font-bold uppercase tracking-widest ${active ? 'text-green-600' : 'text-red-500'}">${active ? 'Active' : 'Locked'}</span>
+      </span>`;
+    },
     lastLogin: (v: string) => {
       if (!v || v === 'null' || v === 'undefined' || v === 'Never') return '<span class="text-[10px] text-gray-400">Not logged in yet</span>';
       return `<span class="text-[10px] text-gray-500">${new Date(v).toLocaleString('en-IN', { day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit', timeZone:'Asia/Kolkata', hour12:false })} IST</span>`;

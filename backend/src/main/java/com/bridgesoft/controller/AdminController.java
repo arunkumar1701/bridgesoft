@@ -175,8 +175,30 @@ public class AdminController {
     }
 
     @GetMapping("/audit-logs")
-    public ResponseEntity<?> getAuditLogs() {
-        return ResponseEntity.ok(auditLogRepository.findAll());
+    public ResponseEntity<?> getAuditLogs(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "50") int size) {
+        org.springframework.data.domain.Pageable pageable =
+            org.springframework.data.domain.PageRequest.of(page, size,
+                org.springframework.data.domain.Sort.by("createdAt").descending());
+
+        List<java.util.Map<String, Object>> result = auditLogRepository.findAll(pageable)
+            .stream()
+            .map(log -> {
+                java.util.Map<String, Object> m = new java.util.LinkedHashMap<>();
+                m.put("id",           log.getId());
+                m.put("action",       log.getAction());
+                m.put("resourceType", log.getResourceType());
+                m.put("status",       log.getStatus());
+                m.put("ipAddress",    log.getIpAddress());
+                m.put("createdAt",    log.getCreatedAt() != null ? log.getCreatedAt().toString() : null);
+                // Include user email safely (avoid lazy-load)
+                m.put("userEmail",    (log.getUser() != null) ? log.getUser().getEmail() : "system");
+                return m;
+            })
+            .collect(Collectors.toList());
+
+        return ResponseEntity.ok(result);
     }
 
     private void logAction(String action, String target, String details) {

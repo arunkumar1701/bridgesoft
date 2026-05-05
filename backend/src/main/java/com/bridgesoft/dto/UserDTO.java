@@ -1,5 +1,6 @@
 package com.bridgesoft.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
@@ -10,7 +11,10 @@ public class UserDTO {
     private String email;
     private String role;
     private String phoneNumber;
-    private boolean isActive;
+    private boolean active;
+    @JsonProperty("isActive")
+    public boolean isActive() { return active; }
+    public void setActive(boolean active) { this.active = active; }
     private boolean emailVerified;
     private String createdAt;
     private String lastLogin;
@@ -22,7 +26,7 @@ public class UserDTO {
         this.email = email;
         this.role = role;
         this.phoneNumber = phoneNumber;
-        this.isActive = isActive;
+        this.active = isActive;
         this.emailVerified = emailVerified;
         this.createdAt = convertToIST(createdAt);
         this.lastLogin = convertToIST(lastLogin);
@@ -43,8 +47,7 @@ public class UserDTO {
     public void setRole(String role) { this.role = role; }
     public String getPhoneNumber() { return phoneNumber; }
     public void setPhoneNumber(String phoneNumber) { this.phoneNumber = phoneNumber; }
-    public boolean isActive() { return isActive; }
-    public void setActive(boolean active) { isActive = active; }
+    // isActive handled by field + JsonProperty above
     public boolean isEmailVerified() { return emailVerified; }
     public void setEmailVerified(boolean emailVerified) { this.emailVerified = emailVerified; }
     public String getCreatedAt() { return createdAt; }

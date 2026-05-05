@@ -74,9 +74,9 @@ export class DashboardComponent implements OnInit, OnDestroy {
   private subs = new Subscription();
 
   activityColumns: TableColumn[] = [
-    { key: 'detail', label: 'Action Detail' },
-    { key: 'date', label: 'Date/Time' },
-    { key: 'type', label: 'Type' },
+    { key: 'detail', label: 'Action' },
+    { key: 'type',   label: 'User / Source' },
+    { key: 'date',   label: 'Time (IST)' },
     { key: 'status', label: 'Status' }
   ];
 
@@ -251,13 +251,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.http.get<any[]>(`${environment.apiUrl}/admin/audit-logs`).subscribe({
       next: (logs) => {
         this.displayActivity = logs.slice(0, 5).map(log => ({
-          detail: log.action + ' on ' + log.resourceType,
-          date: log.timestamp || log.createdAt,
-          type: 'SYSTEM LOG',
-          status: log.status?.toUpperCase()
+          detail: (log.action || 'ACTION') + ' on ' + (log.resourceType || 'SYSTEM'),
+          date: log.createdAt || log.timestamp,
+          type: log.userEmail ? log.userEmail : 'SYSTEM LOG',
+          status: (log.status || 'UNKNOWN').toUpperCase()
         }));
         this.cdr.markForCheck();
-      }
+      },
+      error: () => {}
     });
   }
 
