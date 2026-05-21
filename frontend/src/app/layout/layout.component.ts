@@ -2,11 +2,12 @@ import { Component, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterModule, Router } from '@angular/router';
 import { AuthService } from '../core/auth.service';
+import { ChatBotComponent } from '../shared/chat-bot/chat-bot.component';
 
 @Component({
   selector: 'app-layout',
   standalone: true,
-  imports: [CommonModule, RouterModule],
+  imports: [CommonModule, RouterModule, ChatBotComponent],
   templateUrl: './layout.component.html',
   styleUrl: './layout.component.css'
 })

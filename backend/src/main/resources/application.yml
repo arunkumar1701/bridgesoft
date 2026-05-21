@@ -57,3 +57,16 @@ auth:
     enabled: ${AUTH_BYPASS:false}
 
 # Optional: set DEV_BYPASS_KEY env var to require a secret even in bypass mode.
+
+gcp:
+  project: ${GCP_PROJECT:bridgesoft}
+  region: ${GCP_REGION:us-central1}
+  vertex:
+    enabled: ${GCP_VERTEX_ENABLED:false}
+    model: ${GCP_VERTEX_MODEL:gemini-1.5-flash}
+
+gemini:
+  api:
+    key: ${GEMINI_API_KEY:}
+    model: ${GEMINI_MODEL:gemini-1.5-flash}
+

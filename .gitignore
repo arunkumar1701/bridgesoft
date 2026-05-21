@@ -40,6 +40,8 @@ application.properties.bak
 .env.local
 .env.*.local
 *.jks
+**/application-local.yml
+
 
 # Docker
 .docker/

@@ -1,0 +1,45 @@
+<div class="fixed-chatbot" style="position: fixed; bottom: 20px; right: 20px; z-index: 9999;">
+  <button class="chat-toggle-button" (click)="toggleChat()" aria-label="Toggle chat assistant">
+    <span *ngIf="!isOpen">Chat with Vision</span>
+    <span *ngIf="isOpen">Close Chat</span>
+  </button>
+
+  <div *ngIf="isOpen" class="chat-panel">
+    <div class="chat-header">
+      <div>
+        <div class="chat-title">Vision AI</div>
+        <div class="chat-subtitle">Governance assistance</div>
+      </div>
+      <button class="close-button" (click)="toggleChat()" aria-label="Close chat">×</button>
+    </div>
+
+    <div class="chat-messages chat-scroll-container">
+      <div *ngFor="let message of messages" class="message-wrapper" [ngClass]="{ 'message-user': message.role === 'user', 'message-ai': message.role === 'ai' }">
+        <div class="message-content">{{ message.content }}</div>
+        <div class="message-meta">
+          <span>{{ message.timestamp | date:'shortTime' }}</span>
+          <span *ngIf="message.status" class="message-status">{{ message.status.replace('_', ' ') }}</span>
+        </div>
+
+        <div *ngIf="message.suggestedAction" class="action-box">
+          <div class="action-label">Suggested Action</div>
+          <div class="action-text">{{ message.suggestedAction }}</div>
+          <div *ngIf="message.approvalId" class="action-buttons">
+            <button class="approve-button" (click)="approve(message, true)">Approve</button>
+            <button class="reject-button" (click)="approve(message, false)">Reject</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="chat-input-row">
+      <input
+        type="text"
+        placeholder="Ask me about system access or logs..."
+        [(ngModel)]="userInput"
+        (keyup.enter)="sendMessage()"
+      />
+      <button class="send-button" (click)="sendMessage()" [disabled]="isLoading">Send</button>
+    </div>
+  </div>
+</div>

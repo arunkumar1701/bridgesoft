@@ -49,7 +49,8 @@ public class AiTokenFilter extends OncePerRequestFilter {
         // Tokens are prefixed with "ai_" for quick identification
         if (!rawToken.startsWith("ai_")) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write("{\"error\": \"Invalid AI token format\"}");
+            response.setContentType("application/json");
+            response.getWriter().write("{\"response\":\"Invalid AI token format\",\"status\":\"ERROR\",\"riskLevel\":\"HIGH\",\"errorCode\":\"INVALID_AI_TOKEN_FORMAT\"}");
             return;
         }
 
@@ -70,7 +71,8 @@ public class AiTokenFilter extends OncePerRequestFilter {
 
         if (matched == null) {
             response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write("{\"error\": \"Invalid or expired AI token\"}");
+            response.setContentType("application/json");
+            response.getWriter().write("{\"response\":\"Invalid or expired AI token\",\"status\":\"ERROR\",\"riskLevel\":\"HIGH\",\"errorCode\":\"INVALID_OR_EXPIRED_AI_TOKEN\"}");
             return;
         }
 
