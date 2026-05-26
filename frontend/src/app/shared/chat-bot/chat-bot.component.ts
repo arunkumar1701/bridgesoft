@@ -1,4 +1,4 @@
-import { Component, Input, inject } from '@angular/core';
+import { Component, Input, inject, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ChatService, ChatResponse } from '../../core/chat.service';
@@ -16,6 +16,13 @@ interface ChatMessage {
   confidence?: number;
 }
 
+interface CommandSuggestions {
+  commonCommands?: string[];
+  roleSpecificCommands?: string[];
+  userRole?: string;
+  message?: string;
+}
+
 @Component({
   selector: 'app-chat-bot',
   standalone: true,
@@ -23,7 +30,7 @@ interface ChatMessage {
   templateUrl: './chat-bot.component.html',
   styleUrls: ['./chat-bot.component.css']
 })
-export class ChatBotComponent {
+export class ChatBotComponent implements OnInit {
   @Input() userRole = 'USER';
 
   private chatService = inject(ChatService);
@@ -31,6 +38,8 @@ export class ChatBotComponent {
   isOpen = false;
   isLoading = false;
   userInput = '';
+  availableCommands: CommandSuggestions = {};
+  showCommandSuggestions = false;
   messages: ChatMessage[] = [
     {
       role: 'ai',
@@ -39,11 +48,37 @@ export class ChatBotComponent {
     }
   ];
 
+  ngOnInit() {
+    this.loadAvailableCommands();
+  }
+
   toggleChat() {
     this.isOpen = !this.isOpen;
     if (this.isOpen) {
+      this.showCommandSuggestions = true;
       setTimeout(() => this.scrollToBottom(), 50);
+    } else {
+      this.showCommandSuggestions = false;
     }
+  }
+
+  loadAvailableCommands() {
+    this.chatService.getAvailableCommands().subscribe({
+      next: (response) => {
+        this.availableCommands = response;
+        console.log('Available commands loaded:', this.availableCommands);
+      },
+      error: (error) => {
+        console.error('Failed to load commands:', error);
+      }
+    });
+  }
+
+  insertCommand(command: string) {
+    this.userInput = command;
+    this.showCommandSuggestions = false;
+    // Auto-send if it's a simple command
+    setTimeout(() => this.sendMessage(), 100);
   }
 
   sendMessage() {
@@ -55,6 +90,7 @@ export class ChatBotComponent {
     this.messages.push({ role: 'user', content: text, timestamp: new Date() });
     this.userInput = '';
     this.isLoading = true;
+    this.showCommandSuggestions = false;
 
     this.chatService.sendMessage(text, this.userRole).subscribe({
       next: (response: ChatResponse) => {

@@ -2,13 +2,12 @@ import { initializeApp } from "firebase/app";
 import { getAuth } from "firebase/auth";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBId8TBWsOkjPDJ8xboSrb5eDeN7S_dxNs",
-  authDomain: "bridgesoft-70f69.firebaseapp.com",
-  projectId: "bridgesoft-70f69",
-  storageBucket: "bridgesoft-70f69.firebasestorage.app",
-  messagingSenderId: "486369182507",
-  appId: "1:486369182507:web:7288d36c2c16db4130fb6e",
-  measurementId: "G-1C40RKLK8L"
+  apiKey: "AIzaSyAZCHzTZPdCsGtTy7bKR4i2gZvBq97auP8",
+  authDomain: "bridgesoft-new-20260526.firebaseapp.com",
+  projectId: "bridgesoft-new-20260526",
+  storageBucket: "bridgesoft-new-20260526.firebasestorage.app",
+  messagingSenderId: "1077712788068",
+  appId: "1:1077712788068:web:e2d1e0033d747936dd5d71"
 };
 
 // Initialize Firebase

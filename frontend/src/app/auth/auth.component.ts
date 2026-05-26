@@ -23,6 +23,9 @@ export class AuthComponent implements OnInit, AfterViewInit {
   activeView: 'login' | 'signup' | 'forgot-password' | 'otp' = 'login';
   isAnimating = false;
   showAdminFields = false;
+  resendCooldown = 0;
+  private resendTimer: ReturnType<typeof setInterval> | null = null;
+  private pendingPhoneNumber = '';
 
   loginForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
@@ -106,15 +109,11 @@ export class AuthComponent implements OnInit, AfterViewInit {
           return;
         }
         const countryCode = this.loginForm.value.countryCode;
-        let phone = this.loginForm.value.phoneNumber.trim();
-        
-        if (!phone.startsWith('+')) {
-          phone = countryCode + phone.replace(/[\s\-]/g, '');
-        } else {
-          phone = phone.replace(/[\s\-]/g, '');
-        }
+        const phone = this.normalizePhone(this.loginForm.value.phoneNumber, countryCode);
 
+        this.pendingPhoneNumber = phone;
         await this.otpService.sendOtp(phone);
+        this.startResendCooldown();
         this.toggleView('otp');
         this.isLoading = false;
       } else if (this.activeView === 'otp') {
@@ -152,8 +151,43 @@ export class AuthComponent implements OnInit, AfterViewInit {
       }
     } catch (error: any) {
       this.isLoading = false;
-      this.errorMessage = error.message || 'Verification failed. Try again.';
+      this.errorMessage = this.getFriendlyOtpError(error);
       this.otpService.setupRecaptcha('recaptcha-container');
+    }
+  }
+
+  async resendOtp() {
+    this.errorMessage = '';
+
+    if (this.resendCooldown > 0 || this.isLoading) {
+      return;
+    }
+
+    const countryCode = this.loginForm.value.countryCode;
+    const phone = this.pendingPhoneNumber || this.normalizePhone(this.loginForm.value.phoneNumber, countryCode);
+    if (!phone) {
+      this.errorMessage = 'Phone number is required to resend OTP.';
+      this.toggleView('signup');
+      return;
+    }
+
+    if (!this.otpService.recaptchaVerified) {
+      this.errorMessage = 'Please complete reCAPTCHA before resending OTP.';
+      return;
+    }
+
+    this.isLoading = true;
+    try {
+      this.pendingPhoneNumber = phone;
+      await this.otpService.sendOtp(phone);
+      this.loginForm.patchValue({ otp: '' });
+      this.startResendCooldown();
+      this.errorMessage = '';
+    } catch (error: any) {
+      this.errorMessage = this.getFriendlyOtpError(error);
+      this.otpService.setupRecaptcha('recaptcha-container');
+    } finally {
+      this.isLoading = false;
     }
   }
 
@@ -209,5 +243,53 @@ export class AuthComponent implements OnInit, AfterViewInit {
         this.errorMessage = 'Apple Sign-In failed.';
       }
     }
+  }
+
+  ngOnDestroy() {
+    if (this.resendTimer) {
+      clearInterval(this.resendTimer);
+    }
+  }
+
+  private normalizePhone(phoneNumber: string, countryCode: string): string {
+    const rawPhone = (phoneNumber || '').trim();
+    if (!rawPhone) {
+      return '';
+    }
+
+    const cleanedPhone = rawPhone.replace(/[\s\-]/g, '');
+    return cleanedPhone.startsWith('+') ? cleanedPhone : countryCode + cleanedPhone;
+  }
+
+  private startResendCooldown() {
+    this.resendCooldown = 45;
+    if (this.resendTimer) {
+      clearInterval(this.resendTimer);
+    }
+
+    this.resendTimer = setInterval(() => {
+      this.resendCooldown = Math.max(0, this.resendCooldown - 1);
+      if (this.resendCooldown === 0 && this.resendTimer) {
+        clearInterval(this.resendTimer);
+        this.resendTimer = null;
+        this.otpService.setupRecaptcha('recaptcha-container');
+      }
+    }, 1000);
+  }
+
+  private getFriendlyOtpError(error: any): string {
+    if (error?.code === 'auth/code-expired') {
+      return 'That code expired. Request a fresh OTP and use the latest SMS.';
+    }
+
+    if (error?.code === 'auth/too-many-requests') {
+      return 'Too many OTP attempts. Please wait a few minutes before trying again.';
+    }
+
+    if (error?.code === 'auth/invalid-verification-code') {
+      return 'Invalid OTP. Check the latest SMS and try again.';
+    }
+
+    return error?.message || 'Verification failed. Try again.';
   }
 }

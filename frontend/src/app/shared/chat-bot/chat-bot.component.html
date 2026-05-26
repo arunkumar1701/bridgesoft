@@ -13,6 +13,33 @@
       <button class="close-button" (click)="toggleChat()" aria-label="Close chat">×</button>
     </div>
 
+    <!-- Command Suggestions -->
+    <div *ngIf="showCommandSuggestions && availableCommands" class="command-suggestions">
+      <div class="suggestion-title">💡 Available Commands</div>
+      
+      <div *ngIf="availableCommands.commonCommands" class="command-group">
+        <div class="group-label">📋 Common</div>
+        <button 
+          *ngFor="let cmd of availableCommands.commonCommands" 
+          class="command-button" 
+          (click)="insertCommand(cmd)"
+          type="button">
+          {{ cmd }}
+        </button>
+      </div>
+
+      <div *ngIf="availableCommands.roleSpecificCommands && availableCommands.roleSpecificCommands.length > 0" class="command-group">
+        <div class="group-label">🔐 {{ availableCommands.userRole }} Only</div>
+        <button 
+          *ngFor="let cmd of availableCommands.roleSpecificCommands" 
+          class="command-button" 
+          (click)="insertCommand(cmd)"
+          type="button">
+          {{ cmd }}
+        </button>
+      </div>
+    </div>
+
     <div class="chat-messages chat-scroll-container">
       <div *ngFor="let message of messages" class="message-wrapper" [ngClass]="{ 'message-user': message.role === 'user', 'message-ai': message.role === 'ai' }">
         <div class="message-content">{{ message.content }}</div>

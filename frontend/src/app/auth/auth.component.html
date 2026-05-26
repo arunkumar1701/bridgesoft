@@ -69,6 +69,14 @@
           <label class="block text-xs font-bold text-gray-500 uppercase tracking-widest mb-4 text-center">Verification Code</label>
           <input formControlName="otp" type="text" maxlength="6" placeholder="000000"
             class="w-full bg-[#141414] border border-white/5 rounded-xl py-5 text-3xl font-mono text-center text-white focus:outline-none focus:ring-4 focus:ring-white/5 tracking-[0.5em]">
+          <div class="mt-4 flex items-center justify-center gap-2 text-sm text-gray-500">
+            <span>Didn't get it?</span>
+            <button type="button" (click)="resendOtp()" [disabled]="isLoading || resendCooldown > 0"
+              class="font-bold text-white hover:underline disabled:text-gray-600 disabled:no-underline disabled:cursor-not-allowed">
+              <ng-container *ngIf="resendCooldown === 0">Resend OTP</ng-container>
+              <ng-container *ngIf="resendCooldown > 0">Resend in {{ resendCooldown }}s</ng-container>
+            </button>
+          </div>
         </div>
 
         <!-- Password -->

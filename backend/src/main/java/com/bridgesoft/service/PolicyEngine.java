@@ -48,20 +48,25 @@ public class PolicyEngine {
                 return result;
             }
 
-            // Policy: Only ADMIN role can execute user & agent management actions
-            if ("DISABLE_USER".equals(action) || "ASSIGN_ROLE".equals(action) || "ADD_AGENT".equals(action) || "DELETE_AGENT".equals(action)) {
-                String userRole = String.valueOf(safeContext.getOrDefault("userRole", "USER"));
-                logger.info("[PolicyEngine] Checking role-based access for action={}, userRole={}", action, userRole);
+            String userRole = normalizeRole(String.valueOf(safeContext.getOrDefault("userRole", "USER")));
+            logger.info("[PolicyEngine] Checking role-based access for action={}, userRole={}", action, userRole);
 
-                if (!"ADMIN".equals(userRole) && !"ROLE_ADMIN".equals(userRole)) {
+            if (isAdminAction(action)) {
+                if (!"ADMIN".equals(userRole)) {
                     result.setAllowed(false);
-                    result.setReason("Only ADMIN can perform agent or user management actions");
+                    result.setReason("Only ADMIN can perform Vision AI user-management, role-management, agent-management, or audit actions");
                     result.setRiskLevel("HIGH");
                     logger.warn("[PolicyEngine] BLOCKED: {} attempted {} without ADMIN role", userId, action);
                     return result;
                 }
                 result.setRiskLevel("MEDIUM");
-                result.setRequiresApproval(true);
+                result.setRequiresApproval(isDestructiveAction(action));
+            } else if (!isUserAllowedAction(action)) {
+                result.setAllowed(false);
+                result.setReason("USER can only request information and edit their own profile through Vision AI");
+                result.setRiskLevel("HIGH");
+                logger.warn("[PolicyEngine] BLOCKED: {} attempted unsupported action {} as role {}", userId, action, userRole);
+                return result;
             }
 
             result.setReason("Policy evaluation passed");
@@ -75,6 +80,37 @@ public class PolicyEngine {
         }
 
         return result;
+    }
+
+    private boolean isAdminAction(String action) {
+        return "DISABLE_USER".equals(action)
+            || "DELETE_USER".equals(action)
+            || "ASSIGN_ROLE".equals(action)
+            || "ADD_AGENT".equals(action)
+            || "DELETE_AGENT".equals(action)
+            || "GET_USERS".equals(action)
+            || "GET_AUDIT_LOGS".equals(action);
+    }
+
+    private boolean isDestructiveAction(String action) {
+        return "DISABLE_USER".equals(action)
+            || "DELETE_USER".equals(action)
+            || "ASSIGN_ROLE".equals(action)
+            || "ADD_AGENT".equals(action)
+            || "DELETE_AGENT".equals(action);
+    }
+
+    private boolean isUserAllowedAction(String action) {
+        return "GET_PROFILE".equals(action)
+            || "UPDATE_PROFILE".equals(action)
+            || "GET_HELP".equals(action);
+    }
+
+    private String normalizeRole(String role) {
+        if (role == null || role.isBlank()) {
+            return "USER";
+        }
+        return role.replace("ROLE_", "").trim().toUpperCase();
     }
 
     public static class PolicyEvaluationResult {

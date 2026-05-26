@@ -77,6 +77,27 @@ public class AiChatController {
     }
 
     /**
+     * GET /api/ai/chat/commands
+     * Get available commands based on user role
+     */
+    @GetMapping("/commands")
+    public ResponseEntity<Map<String, Object>> getAvailableCommands() {
+        try {
+            logger.info("[AiChatController] Fetching available commands for current user");
+            Map<String, Object> commands = aiService.getAvailableCommands();
+            logger.info("[AiChatController] Returning {} command categories", 
+                commands != null ? commands.size() : 0);
+            return ResponseEntity.ok(commands);
+        } catch (Exception e) {
+            logger.error("[AiChatController] ERROR fetching commands", e);
+            return ResponseEntity.ok(Map.of(
+                "error", "Failed to fetch commands: " + safeMessage(e),
+                "commands", Map.of()
+            ));
+        }
+    }
+
+    /**
      * POST /api/ai/chat/approvals/{approvalId}/process
      * Process an approval request
      */

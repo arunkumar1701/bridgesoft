@@ -38,7 +38,7 @@ public class AiService {
     @Value("${gcp.region:us-central1}")
     private String gcpRegion;
 
-    @Value("${gcp.vertex.model:gemini-1.5-flash}")
+    @Value("${gcp.vertex.model:gemini-2.5-flash}")
     private String geminiModel;
 
     @Value("${gcp.vertex.enabled:false}")
@@ -47,7 +47,7 @@ public class AiService {
     @Value("${gemini.api.key:}")
     private String geminiApiKey;
 
-    @Value("${gemini.api.model:gemini-1.5-flash}")
+    @Value("${gemini.api.model:gemini-2.5-flash}")
     private String geminiApiModel;
 
     public AiService(PolicyEngine policyEngine, 
@@ -89,7 +89,9 @@ public class AiService {
             // Build context
             Map<String, Object> context = new HashMap<>(request.getContext() != null ? request.getContext() : Map.of());
             context.put("userId", currentUser);
+            context.put("userEmail", currentUser);
             context.put("userRole", userRole);
+            context.putAll(extractActionParameters(request.getMessage(), detectedAction));
             context.putIfAbsent("tenant", "default");
             context.putIfAbsent("user", currentUser);
             context.putIfAbsent("resource", detectedAction != null ? detectedAction : "chat");
@@ -109,7 +111,9 @@ public class AiService {
                 return response;
             }
 
-            String aiResponse = callGeminiModel(request.getMessage());
+            String aiResponse = detectedAction != null
+                ? governanceResponse(detectedAction)
+                : visionOnlyResponse();
             logger.info("[AiService] Gemini response: {}", aiResponse);
 
             AiChatResponse response = new AiChatResponse(aiResponse);
@@ -118,13 +122,7 @@ public class AiService {
             response.setReasoning(policyResult.getReason());
 
             // If action requires approval, create approval request
-            if (policyResult.isRequiresApproval() && !"GET_USERS".equals(detectedAction) && !"GET_AUDIT_LOGS".equals(detectedAction)) {
-                String approvalId = approvalService.createApprovalRequest(detectedAction, context);
-                response.setApprovalId(approvalId);
-                response.setStatus("AWAITING_APPROVAL");
-                logger.info("[AiService] Approval workflow result: approvalId={}, status={}", approvalId, response.getStatus());
-                return response;
-            }
+            // Destructive admin actions are controlled by role policy and executed directly for ADMIN.
 
             // Execute tool if allowed and no approval required
             if (detectedAction != null && !detectedAction.isEmpty()) {
@@ -175,7 +173,20 @@ public class AiService {
             gcpProject, gcpRegion, geminiModel, vertexEnabled, (geminiApiKey != null && !geminiApiKey.isBlank()), message != null ? message.length() : 0);
         
         try {
-            // Priority 1: Google AI Studio (Free tier)
+            // Priority 1: Vertex AI when explicitly enabled.
+            if (vertexEnabled) {
+                try {
+                    return callVertexGeminiModel(message);
+                } catch (Exception vertexException) {
+                    if (geminiApiKey == null || geminiApiKey.isBlank()) {
+                        throw vertexException;
+                    }
+                    logger.warn("[AiService] Vertex AI call failed; falling back to Google AI Studio API key: {}",
+                        safeMessage(vertexException));
+                }
+            }
+
+            // Priority 2: Google AI Studio API key fallback.
             if (geminiApiKey != null && !geminiApiKey.isBlank()) {
                 logger.info("[AiService] Using Google AI Studio (Free Tier) with model={}", geminiApiModel);
                 String endpoint = String.format(
@@ -208,54 +219,53 @@ public class AiService {
                 return text;
             }
 
-            // Priority 2: Vertex AI (Paid tier)
-            if (vertexEnabled) {
-                validateVertexConfiguration();
-                GoogleCredentials credentials = GoogleCredentials.getApplicationDefault()
-                    .createScoped(List.of(CLOUD_PLATFORM_SCOPE));
-                credentials.refreshIfExpired();
-                logger.info("[AiService] Vertex AI credentials loaded: credentialType={}, tokenPresent={}, tokenExpiry={}",
-                    credentials.getClass().getSimpleName(),
-                    credentials.getAccessToken() != null,
-                    credentials.getAccessToken() != null ? credentials.getAccessToken().getExpirationTime() : null);
-
-                String endpoint = String.format(
-                    "https://%s-aiplatform.googleapis.com/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent",
-                    gcpRegion, gcpProject, gcpRegion, geminiModel);
-                Map<String, Object> payload = Map.of(
-                    "contents", List.of(Map.of(
-                        "role", "user",
-                        "parts", List.of(Map.of("text", message))
-                    ))
-                );
-                String body = objectMapper.writeValueAsString(payload);
-                HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(endpoint))
-                    .timeout(Duration.ofSeconds(30))
-                    .header("Authorization", "Bearer " + credentials.getAccessToken().getTokenValue())
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-
-                HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-                logger.info("[AiService] Gemini API response: httpStatus={}, bodyLength={}",
-                    response.statusCode(), response.body() != null ? response.body().length() : 0);
-                if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                    logger.error("[AiService] Gemini API error response: {}", response.body());
-                    throw new IllegalStateException("Gemini API returned HTTP " + response.statusCode());
-                }
-                String text = extractGeminiText(response.body());
-                logger.info("[AiService] Gemini model accessible and returned textLength={}", text.length());
-                return text;
-            }
-
-            // Priority 3: Local Fallback
+            // Priority 3: Local fallback.
             logger.warn("[AiService] Both Google AI Studio and Vertex AI are disabled; using local governance response.");
             return localGeminiFallback(message);
         } catch (Exception e) {
             logger.error("[AiService] ERROR calling Gemini model", e);
             throw new IllegalStateException("Gemini call failed: " + safeMessage(e), e);
         }
+    }
+
+    private String callVertexGeminiModel(String message) throws Exception {
+        validateVertexConfiguration();
+        GoogleCredentials credentials = GoogleCredentials.getApplicationDefault()
+            .createScoped(List.of(CLOUD_PLATFORM_SCOPE));
+        credentials.refreshIfExpired();
+        logger.info("[AiService] Vertex AI credentials loaded: credentialType={}, tokenPresent={}, tokenExpiry={}",
+            credentials.getClass().getSimpleName(),
+            credentials.getAccessToken() != null,
+            credentials.getAccessToken() != null ? credentials.getAccessToken().getExpirationTime() : null);
+
+        String endpoint = String.format(
+            "https://%s-aiplatform.googleapis.com/v1/projects/%s/locations/%s/publishers/google/models/%s:generateContent",
+            gcpRegion, gcpProject, gcpRegion, geminiModel);
+        Map<String, Object> payload = Map.of(
+            "contents", List.of(Map.of(
+                "role", "user",
+                "parts", List.of(Map.of("text", message))
+            ))
+        );
+        String body = objectMapper.writeValueAsString(payload);
+        HttpRequest request = HttpRequest.newBuilder()
+            .uri(URI.create(endpoint))
+            .timeout(Duration.ofSeconds(30))
+            .header("Authorization", "Bearer " + credentials.getAccessToken().getTokenValue())
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build();
+
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        logger.info("[AiService] Vertex AI Gemini response: httpStatus={}, bodyLength={}",
+            response.statusCode(), response.body() != null ? response.body().length() : 0);
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            logger.error("[AiService] Vertex AI Gemini error response: {}", response.body());
+            throw new IllegalStateException("Vertex AI Gemini returned HTTP " + response.statusCode());
+        }
+        String text = extractGeminiText(response.body());
+        logger.info("[AiService] Vertex AI Gemini model accessible and returned textLength={}", text.length());
+        return text;
     }
 
     private String detectAction(String message) {
@@ -269,10 +279,10 @@ public class AiService {
         if (message.contains("disable user") || message.contains("deactivate user")) {
             logger.debug("[AiService] Detected: DISABLE_USER");
             return "DISABLE_USER";
-        } else if (message.contains("assign role") || message.contains("update role")) {
+        } else if (message.contains("assign role") || message.contains("update role") || message.contains("change access") || message.matches(".*\\bas\\s+(admin|moderator|mod|user)\\b.*")) {
             logger.debug("[AiService] Detected: ASSIGN_ROLE");
             return "ASSIGN_ROLE";
-        } else if (message.contains("get users") || message.contains("list users")) {
+        } else if (message.contains("get users") || message.contains("list users") || message.contains("show users")) {
             logger.debug("[AiService] Detected: GET_USERS");
             return "GET_USERS";
         } else if (message.contains("audit") || message.contains("logs")) {
@@ -281,13 +291,65 @@ public class AiService {
         } else if (message.contains("add agent") || message.contains("create agent") || message.contains("add user")) {
             logger.debug("[AiService] Detected: ADD_AGENT");
             return "ADD_AGENT";
-        } else if (message.contains("delete agent") || message.contains("remove agent") || message.contains("delete user")) {
+        } else if (message.contains("delete agent") || message.contains("remove agent")) {
             logger.debug("[AiService] Detected: DELETE_AGENT");
             return "DELETE_AGENT";
+        } else if (message.contains("delete user") || message.contains("remove user") || message.matches(".*\\b(remove|delete)\\b.*[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}.*")) {
+            logger.debug("[AiService] Detected: DELETE_USER");
+            return "DELETE_USER";
+        } else if (message.contains("my profile") || message.contains("profile info")) {
+            logger.debug("[AiService] Detected: GET_PROFILE");
+            return "GET_PROFILE";
+        } else if (message.contains("update my profile") || message.contains("edit my profile")) {
+            logger.debug("[AiService] Detected: UPDATE_PROFILE");
+            return "UPDATE_PROFILE";
+        } else if (message.matches(".*(?:tell me|show me|details of|info about|tell me details of|user details|get details|get info).*[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}.*")) {
+            logger.debug("[AiService] Detected: GET_USER_DETAILS");
+            return "GET_USER_DETAILS";
         }
         
         logger.debug("[AiService] No action detected");
         return null;
+    }
+
+    private Map<String, Object> extractActionParameters(String message, String action) {
+        if (message == null || action == null) {
+            return Map.of();
+        }
+
+        Map<String, Object> params = new HashMap<>();
+        java.util.regex.Matcher emailMatcher = java.util.regex.Pattern
+            .compile("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}")
+            .matcher(message);
+        if (emailMatcher.find()) {
+            params.put("targetEmail", emailMatcher.group().toLowerCase());
+        }
+
+        java.util.regex.Matcher roleMatcher = java.util.regex.Pattern
+            .compile("\\b(?:as|to|role)\\s+(admin|moderator|mod|user)\\b", java.util.regex.Pattern.CASE_INSENSITIVE)
+            .matcher(message);
+        if (roleMatcher.find()) {
+            params.put("targetRole", roleMatcher.group(1).toUpperCase());
+        }
+        return params;
+    }
+
+    private String governanceResponse(String action) {
+        return switch (action) {
+            case "DELETE_USER" -> "I found a user deletion request. ADMIN role is required, and I will execute it only when policy allows it.";
+            case "DISABLE_USER" -> "I found a user disable request. ADMIN role is required, and I will execute it only when policy allows it.";
+            case "ASSIGN_ROLE" -> "I found a role assignment request. ADMIN role is required, and I will execute it only when policy allows it.";
+            case "GET_USERS" -> "I will retrieve Vision user information allowed by your role.";
+            case "GET_AUDIT_LOGS" -> "I will retrieve Vision audit information allowed by your role.";
+            case "GET_PROFILE" -> "I will show your own Vision profile information.";
+            case "UPDATE_PROFILE" -> "I can help edit only your own Vision profile.";
+            case "GET_USER_DETAILS" -> "I will retrieve the user details from the Vision system allowed by your role policy.";
+            default -> "I found a governed Vision action and will apply your role policy before acting.";
+        };
+    }
+
+    private String visionOnlyResponse() {
+        return "I can only help with Vision app governance: users, roles, audit logs, agents, and your own profile.";
     }
 
     private void validateVertexConfiguration() {
@@ -347,6 +409,9 @@ public class AiService {
         try {
             var auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.getPrincipal() != null) {
+                if (auth.getPrincipal() instanceof org.springframework.security.core.userdetails.UserDetails userDetails) {
+                    return userDetails.getUsername();
+                }
                 return auth.getPrincipal().toString();
             }
         } catch (Exception e) {
@@ -360,13 +425,54 @@ public class AiService {
             var auth = SecurityContextHolder.getContext().getAuthentication();
             if (auth != null && auth.getAuthorities() != null) {
                 return auth.getAuthorities().stream()
-                        .findFirst()
                         .map(Object::toString)
+                        .filter(a -> a.startsWith("ROLE_"))
+                        .findFirst()
                         .orElse("USER");
             }
         } catch (Exception e) {
             logger.warn("[AiService] Could not extract user role", e);
         }
         return "USER";
+    }
+
+    public Map<String, Object> getAvailableCommands() {
+        String userRole = extractUserRole();
+        logger.info("[AiService] Generating available commands for role: {}", userRole);
+        
+        Map<String, Object> commands = new HashMap<>();
+        List<String> commonCommands = List.of(
+            "Tell me my profile info",
+            "Update my profile",
+            "Show audit logs",
+            "Tell me details of [email]"
+        );
+        
+        List<String> roleSpecificCommands = switch (userRole) {
+            case "ROLE_ADMIN" -> List.of(
+                "List all users",
+                "Disable user [email]",
+                "Delete user [email]",
+                "Assign role [email] as [admin|moderator|user]",
+                "Add agent [name]",
+                "Delete agent [name]"
+            );
+            case "ROLE_MODERATOR" -> List.of(
+                "List all users",
+                "Show audit logs",
+                "Disable user [email]",
+                "Tell me details of [email]"
+            );
+            default -> List.of();
+        };
+        
+        commands.put("commonCommands", commonCommands);
+        commands.put("roleSpecificCommands", roleSpecificCommands);
+        commands.put("userRole", userRole.replace("ROLE_", ""));
+        commands.put("message", "Available commands for your role " + userRole.replace("ROLE_", "") + ":");
+        
+        logger.info("[AiService] Generated {} common and {} role-specific commands",
+            commonCommands.size(), roleSpecificCommands.size());
+        return commands;
     }
 }

@@ -28,4 +28,8 @@ export class ChatService {
   approveAction(approvalId: string, approved: boolean) {
     return this.http.post<{ result: any }>(`${this.apiUrl}/approvals/${approvalId}/process`, { approved });
   }
+
+  getAvailableCommands(): Observable<any> {
+    return this.http.get<any>(`${this.apiUrl}/commands`);
+  }
 }
