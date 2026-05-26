@@ -91,6 +91,7 @@ export class ChatBotComponent implements OnInit {
     this.userInput = '';
     this.isLoading = true;
     this.showCommandSuggestions = false;
+    this.scrollToBottom();
 
     this.chatService.sendMessage(text, this.userRole).subscribe({
       next: (response: ChatResponse) => {

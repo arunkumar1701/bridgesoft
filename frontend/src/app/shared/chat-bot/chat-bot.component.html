@@ -57,6 +57,18 @@
           </div>
         </div>
       </div>
+      
+      <!-- Typing / Processing Indicator -->
+      <div *ngIf="isLoading" class="message-wrapper message-ai">
+        <div class="message-content" style="background: #f1f5f9; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04); display: flex; align-items: center; gap: 8px;">
+          <span class="loading-text" style="font-size: 0.8rem; color: #64748b; font-weight: 500;">Vision AI is analyzing</span>
+          <div class="typing-indicator">
+            <span></span>
+            <span></span>
+            <span></span>
+          </div>
+        </div>
+      </div>
     </div>
 
     <div class="chat-input-row">
